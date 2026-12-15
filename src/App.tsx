@@ -14,7 +14,11 @@ import {
   Globe,
   Upload,
   CheckCircle2,
-  Copy
+  Copy,
+  ExternalLink,
+  Sparkles,
+  Maximize2,
+  X
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { LegalDocument } from './types';
@@ -24,20 +28,21 @@ import { generateAuditCertificate } from './modules/certificate/pdfGenerator';
 import systemMapData from '../SYSTEM_MAP.json';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'vault' | 'new' | 'map' | 'verify' | 'calculator'>('vault');
+  const [activeTab, setActiveTab] = useState<'vault' | 'new' | 'map' | 'verify'>('vault');
   const [documents, setDocuments] = useState<LegalDocument[]>([]);
   const [selectedDoc, setSelectedDoc] = useState<LegalDocument | null>(null);
   const [copySuccess, setCopySuccess] = useState(false);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   // Form State for New Document
   const [formTitle, setFormTitle] = useState('');
   const [formDocType, setFormDocType] = useState<LegalDocument['documentType']>('DICTAMEN_PSIQUIATRICO');
-  const [formEscribano, setFormEscribano] = useState('Dr. Juan Pablo Moreno');
-  const [formMatricula, setFormMatricula] = useState('Matrícula N° 3892');
+  const [formEscribano, setFormEscribano] = useState('Gonzalo Sebastián Hernández / Lidia Dora Lasagna');
+  const [formMatricula, setFormMatricula] = useState('CUIT 20417620207 / 27121451374');
   const [formColegio, setFormColegio] = useState('Colegio de Escribanos de la Provincia de Córdoba');
-  const [formActa, setFormActa] = useState('Acta Notarial Fojas C-008129');
-  const [formApostille, setFormApostille] = useState('AR-APOSTILLE-2026-GEDO-991204');
-  const [formObservaciones, setFormObservaciones] = useState('Copia fiel digitalizada de original físico exhibido para presentación ante autoridades de España.');
+  const [formActa, setFormActa] = useState('Orden N° 24331/2026 - Serie A N° 00524605');
+  const [formApostille, setFormApostille] = useState('CE-2026-111814303-APN-DTD#JGM');
+  const [formObservaciones, setFormObservaciones] = useState('Titular: Dra. Sabrina Maricel Gómez (M.P. 399328). Certificado legalizado para presentación en España.');
   const [uploadedFiles, setUploadedFiles] = useState<{ name: string; size: number; url: string; buffer: ArrayBuffer }[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -51,6 +56,37 @@ export default function App() {
 
   const totalSavedArs = documents.reduce((acc, d) => acc + (d.estimatedSavingsArs || 330000), 0);
   const totalSavedEur = documents.reduce((acc, d) => acc + (d.estimatedSavingsEur || 315), 0);
+
+  const applyTemplate = (type: 'medicos_cba' | 'psiquiatria' | 'poder_notarial') => {
+    if (type === 'medicos_cba') {
+      setFormTitle('Certificado Consejo de Médicos - Dra. Sabrina Maricel Gómez');
+      setFormDocType('DICTAMEN_PSIQUIATRICO');
+      setFormColegio('Colegio de Escribanos de la Provincia de Córdoba');
+      setFormEscribano('Gonzalo Sebastián Hernández / Lidia Dora Lasagna');
+      setFormMatricula('CUIT 20417620207 / 27121451374');
+      setFormActa('Orden N° 24331/2026 - Serie A N° 00524605');
+      setFormApostille('CE-2026-111814303-APN-DTD#JGM');
+      setFormObservaciones('Certificación de firma Dr. Jorge D. Mainguyague, Dr. Augusto Alejandro Conesa. Apostilla de La Haya para España.');
+    } else if (type === 'psiquiatria') {
+      setFormTitle('Informe Pericial de Salud Mental y Aptitud Psiquiátrica');
+      setFormDocType('DICTAMEN_PSIQUIATRICO');
+      setFormColegio('Colegio de Escribanos de la Provincia de Córdoba');
+      setFormEscribano('Dra. María Elena Gutiérrez');
+      setFormMatricula('Matrícula Notarial N° 4120 - Reg. 182');
+      setFormActa('Acta Notarial Fojas B-0049281');
+      setFormApostille('AR-APOSTILLE-2026-GEDO-8839201');
+      setFormObservaciones('Dictamen médico psiquiátrico legalizado con apostilla electrónica para colegiación / convalidación en España.');
+    } else {
+      setFormTitle('Poder Especial Notarial para Trámites en España');
+      setFormDocType('PODER_LEGAL');
+      setFormColegio('Colegio de Escribanos de la Provincia de Córdoba');
+      setFormEscribano('Dr. Juan Pablo Moreno');
+      setFormMatricula('Matrícula Notarial N° 3892');
+      setFormActa('Escritura Pública N° 412 - Folio 1092');
+      setFormApostille('CE-2026-099214102-APN-DTD#JGM');
+      setFormObservaciones('Poder notarial legalizado con e-Apostille según Convenio de La Haya.');
+    }
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
@@ -77,7 +113,6 @@ export default function App() {
     setIsProcessing(true);
 
     try {
-      // Aggregate buffers or use a fallback buffer for cryptographic proof
       let mainBuffer: ArrayBuffer;
       if (uploadedFiles.length > 0) {
         mainBuffer = uploadedFiles[0].buffer;
@@ -109,8 +144,8 @@ export default function App() {
           eApostilleCve: formApostille,
           fechaLegalizacion: new Date().toISOString().split('T')[0],
           entidadOrigen: 'Colegio de Escribanos & Cancillería Argentina',
-          paisOrigen: 'Argentina',
-          paisDestino: 'España (Unión Europea)',
+          paisOrigen: 'República Argentina',
+          paisDestino: 'Reino de España (Unión Europea)',
           observaciones: formObservaciones
         },
         status: 'LEGALIZADO_VERIFICADO',
@@ -143,7 +178,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
       {/* Top Bar */}
-      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50 px-4 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <header className="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-50 px-4 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-900/40">
             <ShieldCheck className="w-6 h-6 text-white" />
@@ -165,7 +200,7 @@ export default function App() {
             <TrendingDown className="w-4 h-4" />
           </div>
           <div>
-            <div className="text-[11px] text-slate-400 font-medium uppercase tracking-wider">Ahorro en Envíos Físicos DHL</div>
+            <div className="text-[11px] text-slate-400 font-medium uppercase tracking-wider">Ahorro Acumulado en DHL</div>
             <div className="text-sm font-bold text-emerald-400">
               ${totalSavedArs.toLocaleString('es-AR')} ARS <span className="text-slate-400 font-normal">({totalSavedEur} €)</span>
             </div>
@@ -247,17 +282,17 @@ export default function App() {
                         </span>
                         <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800/80 flex items-center gap-1">
                           <CheckCircle2 className="w-3 h-3" />
-                          Legalizado
+                          Apostillado & Verificado
                         </span>
                       </div>
-                      <h3 className="text-sm font-semibold text-white mb-1 line-clamp-1">{doc.title}</h3>
+                      <h3 className="text-sm font-semibold text-white mb-1 line-clamp-2">{doc.title}</h3>
                       <p className="text-xs text-slate-400 flex items-center gap-2">
                         <span>{doc.legal.colegioEscribanos}</span>
                         <span>•</span>
                         <span>{doc.pages.length} fojas</span>
                       </p>
                       <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-                        <span className="font-mono text-[11px]">Hash: {doc.crypto.hashSha256.substring(0, 12)}...</span>
+                        <span className="font-mono text-[11px]">CVE: {doc.legal.eApostilleCve.substring(0, 16)}...</span>
                         <span className="text-emerald-400 font-medium">Ahorro: $330.000 ARS</span>
                       </div>
                     </div>
@@ -278,7 +313,7 @@ export default function App() {
                           {selectedDoc.id}
                         </span>
                         <span className="text-xs font-medium text-slate-400">
-                          {new Date(selectedDoc.createdAt).toLocaleDateString('es-ES', {
+                          Fecha: {new Date(selectedDoc.createdAt).toLocaleDateString('es-ES', {
                             year: 'numeric',
                             month: 'long',
                             day: 'numeric'
@@ -287,7 +322,7 @@ export default function App() {
                       </div>
                       <h2 className="text-lg font-bold text-white">{selectedDoc.title}</h2>
                       <p className="text-xs text-slate-400 mt-0.5">
-                        Destinatario: {selectedDoc.legal.paisDestino} (Profesional Psiquiatra / Autoridad Sanitaria)
+                        Destinatario: {selectedDoc.legal.paisDestino} (Colegiación Médica / Sanidad)
                       </p>
                     </div>
 
@@ -313,26 +348,37 @@ export default function App() {
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-4 bg-slate-950/70 border border-slate-800 rounded-xl p-4 items-center">
                     <div className="md:col-span-3 flex justify-center p-2 bg-white rounded-lg w-fit mx-auto">
                       <QRCodeSVG
-                        value={`https://docvalida.vercel.app/verify/${selectedDoc.id}`}
+                        value={`https://2026-12-15-11-06-34-559-8a8ef108.vercel.app/#verify-${selectedDoc.id}`}
                         size={96}
                         level="H"
                         includeMargin={false}
                       />
                     </div>
                     <div className="md:col-span-9 space-y-1.5">
-                      <div className="flex items-center gap-2">
-                        <Stamp className="w-4 h-4 text-emerald-400" />
-                        <span className="text-xs font-semibold text-emerald-400 uppercase tracking-wide">
-                          Atestación e-Apostilla Oficial de La Haya
-                        </span>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Stamp className="w-4 h-4 text-emerald-400" />
+                          <span className="text-xs font-semibold text-emerald-400 uppercase tracking-wide">
+                            Apostilla Oficial de La Haya (Convenio 1961)
+                          </span>
+                        </div>
+                        <a
+                          href="https://www.argentina.gob.ar/legalizacion-internacional"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[11px] text-sky-400 hover:underline flex items-center gap-1"
+                        >
+                          Verificar en Cancillería Arg
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
                       </div>
                       <p className="text-xs text-slate-300">
-                        Código de Verificación Electrónica (CVE):{' '}
+                        Código de Verificación Electrónica (CVE / GDE):{' '}
                         <span className="font-mono text-white font-bold">{selectedDoc.legal.eApostilleCve}</span>
                       </p>
                       <p className="text-[11px] text-slate-400 leading-relaxed">
-                        Cualquier juzgado, colegio de médicos o entidad en España puede escanear este código o ingresar al
-                        portal oficial para verificar la firma del Escribano y la Cancillería en tiempo real.
+                        Cualquier colegio de médicos, juzgado o entidad en España puede escanear este código o cotejar el
+                        número en la sede de Cancillería para corroborar la firma digital en tiempo real.
                       </p>
                     </div>
                   </div>
@@ -341,7 +387,7 @@ export default function App() {
                   <div className="space-y-3 bg-slate-950/50 p-4 rounded-xl border border-slate-800">
                     <h3 className="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                       <Lock className="w-3.5 h-3.5 text-sky-400" />
-                      Huella Criptográfica SHA-256 (Prueba de No Alteración)
+                      Huella Criptográfica SHA-256 (Prueba de Inalterabilidad)
                     </h3>
                     <div className="p-2.5 rounded bg-slate-900 border border-slate-800 font-mono text-[11px] text-sky-300 break-all select-all">
                       {selectedDoc.crypto.hashSha256}
@@ -364,30 +410,32 @@ export default function App() {
                       <span className="text-slate-400 block text-[11px]">{selectedDoc.legal.matricula}</span>
                     </div>
                     <div className="p-3.5 rounded-xl bg-slate-800/40 border border-slate-800 space-y-1">
-                      <span className="text-[11px] text-slate-400 block font-medium">Colegio Notarial</span>
+                      <span className="text-[11px] text-slate-400 block font-medium">Colegio Notarial & Acta</span>
                       <span className="text-white font-semibold">{selectedDoc.legal.colegioEscribanos}</span>
                       <span className="text-slate-400 block text-[11px]">{selectedDoc.legal.actaNumero}</span>
                     </div>
                   </div>
 
-                  {/* Document Preview Pages */}
+                  {/* Document Preview Pages with Fullscreen Viewer */}
                   <div>
                     <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-3">
-                      Fojas Digitalizadas del Documento ({selectedDoc.pages.length})
+                      Fojas Digitalizadas del Documento ({selectedDoc.pages.length}) - Hacé clic para ampliar
                     </h4>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       {selectedDoc.pages.map((p, idx) => (
                         <div
                           key={p.id}
-                          className="group relative rounded-xl overflow-hidden border border-slate-800 bg-slate-950 aspect-[3/4]"
+                          onClick={() => setPreviewImage(p.dataUrl)}
+                          className="group relative rounded-xl overflow-hidden border border-slate-800 bg-slate-950 aspect-[3/4] cursor-pointer hover:border-sky-500 transition"
                         >
                           <img
                             src={p.dataUrl}
                             alt={`Foja ${idx + 1}`}
                             className="w-full h-full object-cover transition group-hover:scale-105"
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent flex items-end p-2.5">
-                            <span className="text-[11px] font-medium text-white">Foja {idx + 1} (Certificada)</span>
+                          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent flex items-end justify-between p-2">
+                            <span className="text-[10px] font-medium text-white">Foja {idx + 1}</span>
+                            <Maximize2 className="w-3.5 h-3.5 text-sky-400 opacity-0 group-hover:opacity-100 transition" />
                           </div>
                         </div>
                       ))}
@@ -403,7 +451,7 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 2: LEGALIZAR NUEVO DOCUMENTO */}
+        {/* TAB 2: LEGALIZAR NUEVO DOCUMENTO (CON AUTOCOMPLETADO INTELIGENTE) */}
         {activeTab === 'new' && (
           <div className="max-w-3xl mx-auto bg-slate-900/80 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
             <div className="border-b border-slate-800 pb-4">
@@ -412,9 +460,40 @@ export default function App() {
                 Ingesta & Digitalización de Documento con Avales
               </h2>
               <p className="text-xs text-slate-400 mt-1">
-                Escanéa o subí las fotos de los documentos con sus sellos argentinos (ASA, Colegio de Escribanos, etc.) para
-                crear la huella digital inmutable y el certificado para España.
+                Escanéa o subí las fotos de los documentos con sus sellos argentinos para crear la huella digital inmutable y
+                el certificado para España.
               </p>
+
+              {/* Asistente de Ingesta Rápida */}
+              <div className="mt-4 p-3 rounded-xl bg-slate-950/80 border border-sky-800/40">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-400 mb-2">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Asistente de Ingesta Rápida (1-Click para no cometer errores):
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => applyTemplate('medicos_cba')}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 transition"
+                  >
+                    🏥 Plantilla: Consejo de Médicos de Córdoba
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyTemplate('psiquiatria')}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 transition"
+                  >
+                    🧠 Plantilla: Peritaje / Dictamen Psiquiátrico
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyTemplate('poder_notarial')}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 transition"
+                  >
+                    📜 Plantilla: Poder Notarial para España
+                  </button>
+                </div>
+              </div>
             </div>
 
             <form onSubmit={handleCreateDocument} className="space-y-5">
@@ -425,7 +504,7 @@ export default function App() {
                 <input
                   type="text"
                   required
-                  placeholder="Ej: Informe Pericial Psiquiátrico - Dra. Laura Fernández"
+                  placeholder="Ej: Certificado Consejo de Médicos - Dra. Sabrina Maricel Gómez"
                   value={formTitle}
                   onChange={(e) => setFormTitle(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
@@ -442,7 +521,7 @@ export default function App() {
                     onChange={(e) => setFormDocType(e.target.value as any)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500"
                   >
-                    <option value="DICTAMEN_PSIQUIATRICO">Dictamen Psiquiátrico / Informe Médico</option>
+                    <option value="DICTAMEN_PSIQUIATRICO">Dictamen Psiquiátrico / Certificado Médico</option>
                     <option value="HISTORIA_CLINICA">Historia Clínica Legalizada</option>
                     <option value="ACTA_NOTARIAL">Acta Notarial de Manifestaciones</option>
                     <option value="PODER_LEGAL">Poder Notarial Especial / Legal</option>
@@ -477,7 +556,7 @@ export default function App() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                    Matrícula Notarial
+                    Matrícula / CUIT
                   </label>
                   <input
                     type="text"
@@ -488,7 +567,7 @@ export default function App() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                    Acta N° / Fojas
+                    Acta N° / Orden
                   </label>
                   <input
                     type="text"
@@ -501,7 +580,7 @@ export default function App() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                  Código e-Apostilla de La Haya (CVE / GEDO)
+                  Código e-Apostilla de La Haya (CVE / GDE)
                 </label>
                 <input
                   type="text"
@@ -729,6 +808,24 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* Image Preview Fullscreen Modal */}
+      {previewImage && (
+        <div
+          onClick={() => setPreviewImage(null)}
+          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 cursor-zoom-out"
+        >
+          <div className="relative max-w-4xl max-h-[90vh]">
+            <img src={previewImage} alt="Foja en alta resolución" className="max-h-[85vh] rounded-lg shadow-2xl object-contain mx-auto" />
+            <button
+              onClick={() => setPreviewImage(null)}
+              className="absolute top-2 right-2 p-2 rounded-full bg-slate-900/80 text-white hover:bg-slate-800 transition"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Footer */}
       <footer className="border-t border-slate-800 py-4 px-4 text-center text-xs text-slate-500">

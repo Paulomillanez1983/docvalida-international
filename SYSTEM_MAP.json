@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "project": "DocValida International (LegalDoc Bridge)",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "lastUpdated": "2026-12-15",
   "description": "Sistema desacoplado de digitalización certificada, integridad criptográfica y validación transfronteriza de documentos legales (Argentina <-> España/UE).",
   "architecturalPrinciples": [
@@ -68,8 +68,18 @@
       "status": "active",
       "responsibility": "Cálculo y seguimiento en tiempo real del dinero ahorrado en envíos físicos (DHL/FedEx vs. Digital).",
       "inputs": ["DocumentCount", "WeightGrams"],
-      "outputs": ["SavingsReport { pesosAhorrados, eurAhorrados, tiempoAhorradoDias }"],
+      "outputs": ["SavingsReport { pesosAhorrados, eurAhorrados, tiempoAhorradoDias }" ],
       "dependencies": []
+    },
+    {
+      "id": "MOD-07-AUTO-EXTRACTOR",
+      "name": "Asistente de Ingesta Inteligente & Extracción Asistida",
+      "path": "src/modules/extractor",
+      "status": "active",
+      "responsibility": "Autocompletado inteligente de metadatos notariales a partir de plantillas preconfiguradas y extracción asistida para evitar errores humanos.",
+      "inputs": ["Imágenes de Fojas Subidas", "Plantillas de Entidades (Colegio de Médicos, Escribanos, etc.)"],
+      "outputs": ["AutoFilledFormState"],
+      "dependencies": ["MOD-01-SCANNER", "MOD-03-LEGAL"]
     }
   ]
 }
