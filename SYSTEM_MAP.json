@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "project": "DocValida International (LegalDoc Bridge)",
+  "version": "1.0.0",
+  "lastUpdated": "2026-12-15",
+  "description": "Sistema desacoplado de digitalización certificada, integridad criptográfica y validación transfronteriza de documentos legales (Argentina <-> España/UE).",
+  "architecturalPrinciples": [
+    "Contratos Estrictos: Ningún módulo accede a datos internos de otro sin pasar por su interfaz pública.",
+    "Aislamiento de Errores: La falla o actualización de un componente no interrumpe el resto del sistema.",
+    "Trazabilidad Obligatoria: Toda modificación requiere actualización previa y registro en este mapa.",
+    "Coste Cero: Arquitectura serverless y client-side optimizada para tiers gratuitos (Vercel, Supabase, WebCrypto)."
+  ],
+  "modules": [
+    {
+      "id": "MOD-01-SCANNER",
+      "name": "Módulo de Ingesta & Digitalización",
+      "path": "src/modules/scanner",
+      "status": "active",
+      "responsibility": "Captura de documentos multi-página, optimización óptica (contraste, nitidez para sellos y firmas), y conversión a PDF/A.",
+      "inputs": ["Imágenes (JPEG, PNG, WEBP)", "Archivos PDF físicos escaneados"],
+      "outputs": ["DocumentPayload { id, pages, metadata, rawBytes }"],
+      "dependencies": []
+    },
+    {
+      "id": "MOD-02-CRYPTO",
+      "name": "Módulo de Integridad Criptográfica (Vault)",
+      "path": "src/modules/crypto",
+      "status": "active",
+      "responsibility": "Cálculo de hash criptográfico inmutable SHA-256/SHA-512 usando WebCrypto API y sellado de tiempo (timestamping).",
+      "inputs": ["DocumentPayload.rawBytes"],
+      "outputs": ["CryptoProof { hashSha256, hashSha512, timestamp, tamperProofToken }"],
+      "dependencies": ["MOD-01-SCANNER"]
+    },
+    {
+      "id": "MOD-03-LEGAL",
+      "name": "Módulo Notarial & e-Apostilla (La Haya)",
+      "path": "src/modules/legal",
+      "status": "active",
+      "responsibility": "Registro de actas notariales, Colegio de Escribanos, y e-Apostillas de Cancillería (GEDO/CVE), con enlace a sedes oficiales.",
+      "inputs": ["NotarialFormInput { escribano, colegio, actaNro, eApostilleCve, fechaLegalizacion }"],
+      "outputs": ["LegalCertificationRecord"],
+      "dependencies": ["MOD-02-CRYPTO"]
+    },
+    {
+      "id": "MOD-04-CERTIFICATE",
+      "name": "Módulo Generador de Certificado de Autenticidad",
+      "path": "src/modules/certificate",
+      "status": "active",
+      "responsibility": "Generación del Certificado de Veracidad Digital con código QR de auditoría para presentación ante entidades españolas/europeas.",
+      "inputs": ["CryptoProof", "LegalCertificationRecord", "DocumentMetadata"],
+      "outputs": ["AuditCertificatePDF", "PublicVerificationURL"],
+      "dependencies": ["MOD-02-CRYPTO", "MOD-03-LEGAL"]
+    },
+    {
+      "id": "MOD-05-VERIFIER",
+      "name": "Portal Público de Verificación (España/UE)",
+      "path": "src/modules/verifier",
+      "status": "active",
+      "responsibility": "Ruta pública /verify/:id accesible sin login para que juzgados, clínicas y colegios oficiales en España verifiquen la autenticidad instantáneamente.",
+      "inputs": ["DocumentID o Escaneo de QR"],
+      "outputs": ["Visualización de Documento", "Validación de Hash en Vivo", "Verificación Notarial"],
+      "dependencies": ["MOD-04-CERTIFICATE"]
+    },
+    {
+      "id": "MOD-06-CALCULATOR",
+      "name": "Monitor de Ahorro y Flete Internacional",
+      "path": "src/modules/calculator",
+      "status": "active",
+      "responsibility": "Cálculo y seguimiento en tiempo real del dinero ahorrado en envíos físicos (DHL/FedEx vs. Digital).",
+      "inputs": ["DocumentCount", "WeightGrams"],
+      "outputs": ["SavingsReport { pesosAhorrados, eurAhorrados, tiempoAhorradoDias }"],
+      "dependencies": []
+    }
+  ]
+}
